@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Strategy Lab | Betamonks</title>
+  <link rel="icon" href="https://betamonks.com/image/fav.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Raleway', sans-serif; background: #fff; color: rgb(0,0,0); font-weight: 400; font-size: 16px; line-height: 26px; -webkit-font-smoothing: antialiased; }
+    ::selection { background: #333; color: #fff; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
+    input:focus { border-color: #999 !important; outline: none; }
+    button { cursor: pointer; transition: opacity 0.2s; }
+    button:hover { opacity: 0.85; }
+    button:disabled { cursor: default; opacity: 0.5; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f5f5f5; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const LOGO_SRC = "https://betamonks.com/image/logo.png";
+
+    const HORIZONS = [
+      { key: "h1", label: "Quick Wins", sub: "1\u20133 months" },
+      { key: "h2", label: "Build Next", sub: "3\u201312 months" },
+      { key: "h3", label: "Future Bets", sub: "12+ months" },
+    ];
+
+    const INDUSTRIES = [
+      "Manufacturing", "Healthcare & Pharma", "Financial Services / NBFC",
+      "Retail & E-commerce", "Logistics & Supply Chain", "Education & EdTech",
+      "Real Estate & Construction", "Professional Services", "Energy & Utilities", "Other"
+    ];
+
+    const REVENUE_RANGES = ["\u20B950\u2013100 Crore", "\u20B9100\u2013150 Crore", "\u20B9150\u2013200 Crore", "\u20B9200+ Crore"];
+
+    const IMPACT_LABELS = { high: "High Impact", medium: "Medium Impact", low: "Opportunity" };
+
+    /* Three Horizons SVG Chart - McKinsey style */
+    const ThreeHorizonsChart = () => (
+      <img src="three-horizons.png" alt="Three Horizons Growth Model" style={{ width: "100%", maxWidth: 680, display: "block", margin: "0 auto", borderRadius: 8 }} />
+    );
+
+    /* Small horizon icon for Stage 2 column headers */
+    const HorizonIcon = ({ type }) => {
+      const colors = { h1: "#66bb6a", h2: "#42a5f5", h3: "#ec407a" };
+      const color = colors[type] || "#333";
+      return (
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="12" stroke={color} strokeWidth="1.5" fill="none" opacity="0.3" />
+          <circle cx="14" cy="14" r="6" fill={color} opacity="0.15" />
+          <circle cx="14" cy="14" r="3" fill={color} />
+        </svg>
+      );
+    };
+
+    async function callAI(prompt, systemPrompt) {
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 4096,
+            system: systemPrompt,
+            messages: [{ role: "user", content: prompt }],
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          console.error("API error:", res.status, err);
+          return null;
+        }
+        const data = await res.json();
+        const text = data.content?.find(b => b.type === "text")?.text || "";
+        return JSON.parse(text.replace(/```json|```/g, "").trim());
+      } catch (e) {
+        console.error("AI call failed:", e);
+        return null;
+      }
+    }
+
+    const SYS_OPPS = "opps";
+    const SYS_BRIEF = "brief";
+
+    /* ---- Card ---- */
+    function Card({ opp, onSave, onDismiss, onMore, isSaved, isNew, moreLoading }) {
+      const [anim, setAnim] = useState(isNew);
+      useEffect(() => { if (isNew) { const t = setTimeout(() => setAnim(false), 450); return () => clearTimeout(t); } }, [isNew]);
+
+      return (
+        <div style={{
+          background: "#fff",
+          borderRadius: 6,
+          padding: "22px 24px",
+          border: isSaved ? "1.5px solid #333" : "1px solid #e5e5e5",
+          transition: "all 0.35s ease",
+          animation: anim ? "fadeUp 0.45s ease-out" : "none",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+            <span style={{
+              fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase",
+              color: opp.impact === "high" ? "#8a5a3a" : opp.impact === "medium" ? "#7a7a5a" : "#999",
+            }}>{IMPACT_LABELS[opp.impact]}</span>
+            {isSaved && <span style={{ fontSize: 10, color: "#333", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" }}>SAVED</span>}
+          </div>
+          <h4 style={{
+            fontSize: 16, fontWeight: 600, color: "rgb(51,51,51)", margin: "0 0 8px",
+            lineHeight: 1.4, fontFamily: "'Raleway', sans-serif",
+          }}>{opp.title}</h4>
+          <p style={{ fontSize: 14, color: "rgb(51,51,51)", lineHeight: "24px", margin: "0 0 12px", fontFamily: "'Raleway', sans-serif", fontWeight: 400 }}>
+            {opp.description}
+          </p>
+          {opp.reference && (
+            <div style={{
+              margin: "0 0 16px",
+              padding: "10px 14px",
+              background: opp.reference.verified ? "#f7faf7" : "#fafafa",
+              borderRadius: 5,
+              borderLeft: opp.reference.verified ? "3px solid #4caf50" : "3px solid #ccc",
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: opp.reference.verified ? "#2e7d32" : "#888", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                  {opp.reference.verified ? "● Real-world example" : "○ Industry insight"}
+                </span>
+              </div>
+              <p style={{ fontSize: 13, color: "#444", lineHeight: "20px", margin: 0, fontFamily: "'Raleway', sans-serif", fontWeight: 400 }}>
+                <strong style={{ fontWeight: 600 }}>{opp.reference.company}</strong>{" — "}
+                {opp.reference.what}
+                {opp.reference.result && (
+                  <span style={{ color: opp.reference.verified ? "#2e7d32" : "#666", fontWeight: 500 }}>{" → "}{opp.reference.result}</span>
+                )}
+              </p>
+              {opp.reference.verified && opp.reference.source && (
+                <p style={{ fontSize: 11, color: "#999", margin: "4px 0 0", fontStyle: "italic" }}>Source: {opp.reference.source}</p>
+              )}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => onSave(opp)} style={{
+              padding: "8px 18px", borderRadius: 4, fontSize: 12, fontWeight: 600, letterSpacing: "0.05em",
+              fontFamily: "'Raleway', sans-serif",
+              background: isSaved ? "#333" : "#fff",
+              color: isSaved ? "#fff" : "#333",
+              border: "1px solid #333",
+            }}>{isSaved ? "\u2713 Saved" : "Save"}</button>
+            {!isSaved && (
+              <>
+                <button onClick={() => onMore(opp)} disabled={moreLoading} style={{
+                  padding: "8px 18px", borderRadius: 4, fontSize: 12, fontWeight: 600, letterSpacing: "0.05em",
+                  fontFamily: "'Raleway', sans-serif",
+                  background: "#fff", color: "#888", border: "1px solid #ddd",
+                  opacity: moreLoading ? 0.5 : 1,
+                }}>{moreLoading ? "Generating..." : "More like this"}</button>
+                <button onClick={() => onDismiss(opp)} style={{
+                  padding: "8px 12px", borderRadius: 4, fontSize: 12, background: "#fff",
+                  color: "#bbb", border: "1px solid #e5e5e5",
+                }}>✕</button>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    /* ---- Brief Modal ---- */
+    function BriefModal({ opps, context, onClose }) {
+      const [email, setEmail] = useState("");
+      const [submitted, setSubmitted] = useState(false);
+      const [briefs, setBriefs] = useState({});
+      const [loading, setLoading] = useState(false);
+      const [expandedIdx, setExpandedIdx] = useState(0);
+
+      async function handleSubmit() {
+        if (!email.includes("@")) return;
+        setSubmitted(true);
+        setLoading(true);
+        for (const opp of opps) {
+          const result = await callAI(
+            `Company: ${context.industry}, ${context.description}, ${context.revenue}.\nOpportunity: "${opp.title}" \u2014 ${opp.description}\nGenerate a strategy brief.`,
+            SYS_BRIEF
+          );
+          if (result) setBriefs(prev => ({ ...prev, [opp.title]: result }));
+        }
+        setLoading(false);
+      }
+
+      return (
+        <div style={{
+          position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 1000,
+          display: "flex", alignItems: "center", justifyContent: "center", padding: 24,
+          backdropFilter: "blur(3px)",
+        }} onClick={onClose}>
+          <div onClick={e => e.stopPropagation()} style={{
+            background: "#fff", borderRadius: 8, maxWidth: 680, width: "100%",
+            maxHeight: "85vh", overflow: "auto", padding: "40px 44px",
+            boxShadow: "0 20px 60px rgba(0,0,0,0.12)",
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 32 }}>
+              <div>
+                <p style={{ fontSize: 12, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgb(51,51,51)", margin: "0 0 6px" }}>STRATEGY BRIEF</p>
+                <h2 style={{ fontSize: 28, fontWeight: 600, color: "rgb(51,51,51)", margin: 0, fontFamily: "'Raleway', sans-serif" }}>Your Digital Roadmap</h2>
+                <p style={{ fontSize: 13, color: "#999", margin: "6px 0 0", fontFamily: "'Raleway', sans-serif" }}>
+                  {opps.length} opportunit{opps.length > 1 ? "ies" : "y"} selected
+                </p>
+              </div>
+              <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 18, color: "#bbb", padding: 4 }}>✕</button>
+            </div>
+
+            {!submitted ? (
+              <div style={{ textAlign: "center", padding: "16px 0" }}>
+                <div style={{
+                  filter: "blur(5px)", opacity: 0.4, marginBottom: 32, padding: 24,
+                  background: "#fafafa", borderRadius: 6, pointerEvents: "none", userSelect: "none",
+                  border: "1px solid #eee",
+                }}>
+                  <p style={{ color: "#333", fontFamily: "'Raleway', sans-serif", fontSize: 15, fontWeight: 600 }}>Recommended Approach</p>
+                  <p style={{ color: "#888", fontSize: 13 }}>Based on your company profile, we recommend a phased implementation starting with core automation of your primary business processes...</p>
+                  <p style={{ color: "#333", fontFamily: "'Raleway', sans-serif", fontSize: 15, fontWeight: 600, marginTop: 16 }}>Technology Stack</p>
+                  <p style={{ color: "#888", fontSize: 13 }}>React, Node.js, PostgreSQL, AWS Lambda, Redis Cache, Apache Kafka...</p>
+                </div>
+                <p style={{ fontSize: 17, fontWeight: 600, color: "#333", marginBottom: 20, fontFamily: "'Raleway', sans-serif" }}>
+                  Enter your email to unlock your brief
+                </p>
+                <div style={{ display: "flex", gap: 10, maxWidth: 380, margin: "0 auto" }}>
+                  <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    style={{
+                      flex: 1, padding: "12px 16px", borderRadius: 4, border: "1px solid #ddd",
+                      fontSize: 14, fontFamily: "'Raleway', sans-serif", outline: "none", background: "#fff",
+                    }}
+                    onKeyDown={e => e.key === "Enter" && handleSubmit()}
+                  />
+                  <button onClick={handleSubmit} style={{
+                    padding: "12px 28px", borderRadius: 4, background: "#333", color: "#fff",
+                    border: "none", fontWeight: 600, fontSize: 13,
+                    fontFamily: "'Raleway', sans-serif", letterSpacing: "0.05em",
+                  }}>Unlock</button>
+                </div>
+                <p style={{ fontSize: 11, color: "#bbb", marginTop: 12 }}>We'll send you a PDF copy as well</p>
+              </div>
+            ) : (
+              <div>
+                {opps.map((opp, idx) => {
+                  const brief = briefs[opp.title];
+                  const isExpanded = expandedIdx === idx;
+                  const h = HORIZONS.find(x => x.key === opp.horizon);
+                  return (
+                    <div key={idx} style={{ marginBottom: 12, borderRadius: 6, border: "1px solid #e5e5e5", overflow: "hidden", background: "#fff" }}>
+                      <button onClick={() => setExpandedIdx(isExpanded ? -1 : idx)} style={{
+                        width: "100%", padding: "18px 24px", border: "none", background: "#fff",
+                        display: "flex", justifyContent: "space-between",
+                        alignItems: "center", fontFamily: "'Raleway', sans-serif",
+                        borderBottom: isExpanded ? "1px solid #eee" : "none",
+                      }}>
+                        <div style={{ textAlign: "left" }}>
+                          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#999" }}>{h.label} · {h.sub}</span>
+                          <h4 style={{ fontSize: 16, fontWeight: 500, color: "#333", margin: "4px 0 0", fontFamily: "'Raleway', sans-serif" }}>{opp.title}</h4>
+                        </div>
+                        <span style={{ fontSize: 14, color: "#ccc", transform: isExpanded ? "rotate(180deg)" : "none", transition: "transform 0.25s" }}>▾</span>
+                      </button>
+                      {isExpanded && (
+                        <div style={{ padding: "24px 28px" }}>
+                          {!brief ? (
+                            <div style={{ textAlign: "center", padding: 32 }}>
+                              {loading ? (
+                                <>
+                                  <div style={{ width: 20, height: 20, border: "2px solid #eee", borderTopColor: "#888", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 12px" }} />
+                                  <p style={{ color: "#999", fontSize: 13 }}>Generating strategy brief...</p>
+                                </>
+                              ) : <p style={{ color: "#999", fontSize: 13 }}>Brief could not be generated.</p>}
+                            </div>
+                          ) : (
+                            <div style={{ fontSize: 14, color: "#555", lineHeight: 1.7, fontFamily: "'Raleway', sans-serif" }}>
+                              <div style={{ marginBottom: 22 }}>
+                                <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#999", marginBottom: 8 }}>RECOMMENDED APPROACH</p>
+                                <p style={{ margin: 0, color: "#444", lineHeight: 1.7 }}>{brief.approach}</p>
+                              </div>
+                              <div style={{ marginBottom: 22 }}>
+                                <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#999", marginBottom: 10 }}>TECHNOLOGY STACK</p>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                                  {brief.techStack?.map((t, i) => (
+                                    <span key={i} style={{ padding: "5px 12px", borderRadius: 4, background: "#f5f5f5", fontSize: 12, fontWeight: 600, color: "#666", border: "1px solid #eee" }}>{t}</span>
+                                  ))}
+                                </div>
+                              </div>
+                              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 22 }}>
+                                <div style={{ padding: "16px 18px", background: "#f5f5f5", borderRadius: 6 }}>
+                                  <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", color: "#999", textTransform: "uppercase", margin: "0 0 4px" }}>TIMELINE</p>
+                                  <p style={{ fontSize: 15, fontWeight: 600, color: "#333", margin: 0 }}>{brief.timeline}</p>
+                                </div>
+                                <div style={{ padding: "16px 18px", background: "#f5f5f5", borderRadius: 6 }}>
+                                  <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", color: "#999", textTransform: "uppercase", margin: "0 0 4px" }}>INVESTMENT</p>
+                                  <p style={{ fontSize: 15, fontWeight: 600, color: "#333", margin: 0 }}>{brief.investment}</p>
+                                </div>
+                              </div>
+                              <div style={{ marginBottom: 22 }}>
+                                <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#999", marginBottom: 10 }}>KEY RISKS TO CONSIDER</p>
+                                {brief.risks?.map((r, i) => (
+                                  <div key={i} style={{ display: "flex", gap: 10, marginBottom: 8, alignItems: "flex-start" }}>
+                                    <span style={{ color: "#ccc", fontSize: 8, marginTop: 5 }}>●</span>
+                                    <span style={{ fontSize: 13, color: "#666" }}>{r}</span>
+                                  </div>
+                                ))}
+                              </div>
+                              <div style={{ padding: "18px 22px", background: "#f5f5f5", borderRadius: 6, borderLeft: "3px solid #333" }}>
+                                <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", color: "#999", textTransform: "uppercase", margin: "0 0 6px" }}>RECOMMENDED FIRST STEP</p>
+                                <p style={{ margin: 0, color: "#333", fontWeight: 600, fontSize: 14 }}>{brief.firstStep}</p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <div style={{ marginTop: 28, padding: "28px 32px", background: "#333", borderRadius: 6, textAlign: "center" }}>
+                  <p style={{ color: "#fff", fontSize: 18, fontWeight: 500, margin: "0 0 6px", fontFamily: "'Raleway', sans-serif" }}>Want to discuss these opportunities?</p>
+                  <p style={{ color: "#999", fontSize: 13, margin: "0 0 18px" }}>Book a free 30-minute strategy session with our solutions team</p>
+                  <button style={{
+                    padding: "12px 36px", borderRadius: 4, background: "#fff", color: "#333",
+                    border: "none", fontWeight: 600, fontSize: 13,
+                    fontFamily: "'Raleway', sans-serif", letterSpacing: "0.05em",
+                  }}>Schedule a Call →</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    /* ---- Main App ---- */
+    function AIStrategyLab() {
+      const [stage, setStage] = useState(1);
+      const [context, setContext] = useState({ industry: "", description: "", revenue: "" });
+      const [opportunities, setOpportunities] = useState([]);
+      const [saved, setSaved] = useState([]);
+      const [dismissed, setDismissed] = useState(new Set());
+      const [loading, setLoading] = useState(false);
+      const [moreLoading, setMoreLoading] = useState(null);
+      const [newCards, setNewCards] = useState(new Set());
+      const [showBrief, setShowBrief] = useState(false);
+      const [surpriseCount, setSurpriseCount] = useState(0);
+
+      async function generateOpportunities() {
+        setLoading(true); setStage(2);
+        const result = await callAI(
+          `Industry: ${context.industry}\nBusiness: ${context.description}\nRevenue: ${context.revenue}\n\nGenerate exactly 9 digital transformation opportunities \u2014 3 for each horizon (h1, h2, h3). Make them highly specific to this business.`,
+          SYS_OPPS
+        );
+        if (result && Array.isArray(result)) {
+          setOpportunities(result.map((o, i) => ({ ...o, id: `o-${Date.now()}-${i}` })));
+          setNewCards(new Set(result.map((_, i) => `o-${Date.now()}-${i}`)));
+          setTimeout(() => setNewCards(new Set()), 500);
+        }
+        setLoading(false);
+      }
+
+      async function handleMore(opp) {
+        setMoreLoading(opp.id);
+        const result = await callAI(
+          `Industry: ${context.industry}\nBusiness: ${context.description}\nRevenue: ${context.revenue}\n\nThe user liked: "${opp.title}" \u2014 ${opp.description}\nHorizon: ${opp.horizon}\n\nGenerate exactly 2 VARIATIONS \u2014 similar theme, different angle. Keep horizon "${opp.horizon}".`,
+          SYS_OPPS
+        );
+        if (result && Array.isArray(result)) {
+          const newOpps = result.map((o, i) => ({ ...o, horizon: opp.horizon, id: `o-${Date.now()}-${i}` }));
+          setOpportunities(prev => [...prev, ...newOpps]);
+          setNewCards(new Set(newOpps.map(o => o.id)));
+          setTimeout(() => setNewCards(new Set()), 500);
+        }
+        setMoreLoading(null);
+      }
+
+      async function handleSurprise() {
+        if (surpriseCount >= 2) return;
+        setLoading(true); setSurpriseCount(c => c + 1);
+        const savedTitles = saved.map(s => s.title).join(", ");
+        const result = await callAI(
+          `Industry: ${context.industry}\nBusiness: ${context.description}\nRevenue: ${context.revenue}\n\nAlready saved: ${savedTitles || "none"}\n\nGenerate 6 COMPLETELY NEW opportunities \u2014 2 per horizon. Surprise with unexpected but relevant ideas.`,
+          SYS_OPPS
+        );
+        if (result && Array.isArray(result)) {
+          const newOpps = result.map((o, i) => ({ ...o, id: `o-s-${Date.now()}-${i}` }));
+          const savedIds = new Set(saved.map(s => s.id));
+          setOpportunities(prev => [...prev.filter(o => savedIds.has(o.id)), ...newOpps]);
+          setDismissed(new Set());
+          setNewCards(new Set(newOpps.map(o => o.id)));
+          setTimeout(() => setNewCards(new Set()), 500);
+        }
+        setLoading(false);
+      }
+
+      function handleSave(opp) {
+        if (saved.find(s => s.id === opp.id)) setSaved(prev => prev.filter(s => s.id !== opp.id));
+        else setSaved(prev => [...prev, opp]);
+      }
+
+      function handleDismiss(opp) {
+        setDismissed(prev => new Set([...prev, opp.id]));
+      }
+
+      const visibleOpps = opportunities.filter(o => !dismissed.has(o.id));
+      const canGenerate = context.industry && context.description && context.revenue;
+
+      return (
+        <div style={{ minHeight: "100vh", background: "#fff", fontFamily: "'Raleway', sans-serif" }}>
+
+          {/* Header - matching betamonks.com fixed header style */}
+          <header style={{
+            padding: "18px 40px",
+            borderBottom: "1px solid #e5e5e5",
+            background: "#fff",
+            display: "flex", justifyContent: "space-between", alignItems: "center",
+            position: "sticky", top: 0, zIndex: 100,
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+              <img src={LOGO_SRC} alt="Betamonks" style={{ height: 24 }} />
+              <span style={{
+                fontSize: 10, fontWeight: 700, letterSpacing: "0.12em",
+                textTransform: "uppercase", color: "#999",
+                padding: "4px 12px", borderRadius: 4, border: "1px solid #e5e5e5",
+              }}>AI Strategy Lab</span>
+            </div>
+            {stage === 2 && saved.length > 0 && (
+              <button onClick={() => setShowBrief(true)} style={{
+                padding: "10px 24px", borderRadius: 4,
+                background: "#333", color: "#fff", border: "none",
+                fontWeight: 600, fontSize: 13,
+                fontFamily: "'Raleway', sans-serif", letterSpacing: "0.04em",
+              }}>Build Strategy Brief ({saved.length}) →</button>
+            )}
+          </header>
+
+          {/* Stage 1 - Input */}
+          {stage === 1 && (
+            <div style={{ maxWidth: 620, margin: "0 auto", padding: "72px 24px 80px" }}>
+              <div style={{ textAlign: "center", marginBottom: 52 }}>
+                <div style={{ marginBottom: 18 }} />
+                <h1 style={{
+                  fontSize: 30, fontWeight: 600, color: "rgb(51,51,51)", marginBottom: 16,
+                  letterSpacing: "-0.01em", lineHeight: "36px",
+                }}>
+                  Discover your next<br />digital opportunity
+                </h1>
+                <p style={{ fontSize: 16, color: "rgb(51,51,51)", lineHeight: "26px", fontWeight: 400, maxWidth: 480, margin: "0 auto" }}>
+                  Tell us about your business and we'll map out actionable
+                  opportunities across three time horizons — from quick wins
+                  you can execute now to strategic bets that shape your future.
+                </p>
+              </div>
+
+              {/* Three Horizons Chart */}
+              <div style={{ marginBottom: 40, padding: "28px 20px 16px", background: "#fafafa", borderRadius: 6, border: "1px solid #eee" }}>
+                <ThreeHorizonsChart />
+              </div>
+
+              {/* Form */}
+              <div style={{ background: "#fff", borderRadius: 6, padding: "36px 40px", border: "1px solid #e5e5e5", boxShadow: "0 2px 8px rgba(0,0,0,0.03)" }}>
+                {/* Industry */}
+                <div style={{ marginBottom: 28 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgb(51,51,51)", marginBottom: 12, display: "block" }}>INDUSTRY</label>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {INDUSTRIES.map(ind => (
+                      <button key={ind} onClick={() => setContext(c => ({ ...c, industry: ind }))} style={{
+                        padding: "8px 16px", borderRadius: 4, fontSize: 13, fontWeight: 500,
+                        border: context.industry === ind ? "1.5px solid #333" : "1px solid #e5e5e5",
+                        background: context.industry === ind ? "#333" : "#fff",
+                        color: context.industry === ind ? "#fff" : "#666",
+                        fontFamily: "'Raleway', sans-serif",
+                      }}>{ind}</button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div style={{ marginBottom: 28 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgb(51,51,51)", marginBottom: 12, display: "block" }}>WHAT DOES YOUR COMPANY DO?</label>
+                  <input value={context.description} onChange={e => setContext(c => ({ ...c, description: e.target.value }))}
+                    placeholder="e.g. We manufacture auto parts and sell B2B across South India"
+                    style={{
+                      width: "100%", padding: "13px 16px", borderRadius: 4, border: "1px solid #e5e5e5",
+                      fontSize: 14, fontFamily: "'Raleway', sans-serif", outline: "none",
+                      background: "#fff", color: "#333",
+                    }}
+                  />
+                </div>
+
+                {/* Revenue */}
+                <div style={{ marginBottom: 32 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgb(51,51,51)", marginBottom: 12, display: "block" }}>ANNUAL REVENUE</label>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {REVENUE_RANGES.map(rev => (
+                      <button key={rev} onClick={() => setContext(c => ({ ...c, revenue: rev }))} style={{
+                        flex: 1, padding: "10px 8px", borderRadius: 4, fontSize: 13, fontWeight: 500,
+                        border: context.revenue === rev ? "1.5px solid #333" : "1px solid #e5e5e5",
+                        background: context.revenue === rev ? "#333" : "#fff",
+                        color: context.revenue === rev ? "#fff" : "#666",
+                        fontFamily: "'Raleway', sans-serif",
+                      }}>{rev}</button>
+                    ))}
+                  </div>
+                </div>
+
+                <button onClick={generateOpportunities} disabled={!canGenerate} style={{
+                  width: "100%", padding: "14px", borderRadius: 4, border: "none",
+                  background: canGenerate ? "#333" : "#e5e5e5",
+                  color: canGenerate ? "#fff" : "#bbb",
+                  fontWeight: 600, fontSize: 14,
+                  fontFamily: "'Raleway', sans-serif", letterSpacing: "0.04em",
+                }}>Generate My Opportunity Map →</button>
+              </div>
+
+              {/* Footer attribution */}
+              <p style={{ textAlign: "center", marginTop: 40, fontSize: 12, color: "#ccc" }}>
+                Powered by <a href="https://betamonks.com" target="_blank" rel="noopener" style={{ color: "#999", fontWeight: 600 }}>Betamonks</a>
+              </p>
+            </div>
+          )}
+
+          {/* Stage 2 - Results */}
+          {stage === 2 && (
+            <div style={{ maxWidth: 1160, margin: "0 auto", padding: "24px 24px 120px" }}>
+              {/* Context bar */}
+              <div style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center",
+                marginBottom: 24, padding: "14px 22px", background: "#fff",
+                borderRadius: 6, border: "1px solid #e5e5e5", boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+              }}>
+                <div style={{ display: "flex", gap: 16, alignItems: "center", fontSize: 13, color: "#888" }}>
+                  <span style={{ fontWeight: 600, color: "#333" }}>{context.industry}</span>
+                  <span style={{ color: "#ddd" }}>·</span>
+                  <span>{context.description}</span>
+                  <span style={{ color: "#ddd" }}>·</span>
+                  <span>{context.revenue}</span>
+                </div>
+                <button onClick={() => { setStage(1); setOpportunities([]); setSaved([]); setDismissed(new Set()); setSurpriseCount(0); }} style={{
+                  padding: "6px 16px", borderRadius: 4, border: "1px solid #e5e5e5",
+                  background: "#fff", fontSize: 12, color: "#999",
+                  fontFamily: "'Raleway', sans-serif", fontWeight: 600,
+                }}>← Start over</button>
+              </div>
+
+              {loading && opportunities.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "100px 0" }}>
+                  <div style={{
+                    width: 24, height: 24, border: "2px solid #eee",
+                    borderTopColor: "#999", borderRadius: "50%",
+                    animation: "spin 0.8s linear infinite", margin: "0 auto 18px",
+                  }} />
+                  <p style={{ color: "rgb(51,51,51)", fontSize: 18, fontWeight: 500 }}>Analyzing your business...</p>
+                  <p style={{ color: "#bbb", fontSize: 13, animation: "breathe 2s ease-in-out infinite" }}>Generating personalized opportunities</p>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
+                    {HORIZONS.map(h => {
+                      const hOpps = visibleOpps.filter(o => o.horizon === h.key);
+                      return (
+                        <div key={h.key}>
+                          <div style={{ padding: "14px 0", marginBottom: 16, borderBottom: "2px solid #333", display: "flex", alignItems: "center", gap: 10 }}>
+                            <HorizonIcon type={h.key} />
+                            <div>
+                              <h3 style={{ fontSize: 13, fontWeight: 600, color: "rgb(51,51,51)", margin: 0, letterSpacing: "0.1em", textTransform: "uppercase" }}>{h.label}</h3>
+                              <span style={{ fontSize: 12, color: "#999", fontWeight: 500 }}>{h.sub}</span>
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 12, minHeight: 200 }}>
+                            {hOpps.map(opp => (
+                              <Card key={opp.id} opp={opp}
+                                onSave={handleSave} onDismiss={handleDismiss} onMore={handleMore}
+                                isSaved={!!saved.find(s => s.id === opp.id)}
+                                isNew={newCards.has(opp.id)} moreLoading={moreLoading === opp.id}
+                              />
+                            ))}
+                            {moreLoading && visibleOpps.find(o => o.id === moreLoading)?.horizon === h.key && (
+                              <div style={{ padding: 24, borderRadius: 6, border: "1px dashed #ddd", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+                                <div style={{ width: 14, height: 14, border: "2px solid #eee", borderTopColor: "#999", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+                                <span style={{ fontSize: 12, color: "#bbb" }}>Generating variations...</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Disclaimer */}
+                  <p style={{ textAlign: "center", fontSize: 11, color: "#bbb", marginTop: 20, marginBottom: 0, fontStyle: "italic" }}>
+                    Examples marked with <span style={{ color: "#2e7d32", fontWeight: 600 }}>●</span> are publicly documented cases. Others are general industry insights. Always verify before acting.
+                  </p>
+
+                  <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
+                    <button onClick={handleSurprise} disabled={surpriseCount >= 2 || loading} style={{
+                      padding: "11px 28px", borderRadius: 4, border: "1px solid #e5e5e5",
+                      background: "#fff", color: surpriseCount >= 2 ? "#ccc" : "#666",
+                      fontWeight: 600, fontSize: 13,
+                      fontFamily: "'Raleway', sans-serif", letterSpacing: "0.04em",
+                    }}>Surprise me{surpriseCount > 0 ? ` (${2 - surpriseCount} left)` : ""}</button>
+                  </div>
+                </>
+              )}
+
+              {/* Saved tray */}
+              {saved.length > 0 && (
+                <div style={{
+                  position: "fixed", bottom: 0, left: 0, right: 0,
+                  background: "#fff", padding: "16px 32px",
+                  borderTop: "1px solid #e5e5e5",
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: 20, zIndex: 100,
+                  boxShadow: "0 -2px 10px rgba(0,0,0,0.04)",
+                }}>
+                  <span style={{ fontSize: 12, color: "#999", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{saved.length} saved</span>
+                  <span style={{ color: "#e5e5e5" }}>|</span>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {saved.map(s => (
+                      <span key={s.id} style={{ padding: "5px 14px", borderRadius: 4, background: "#f5f5f5", color: "#555", fontSize: 12, fontWeight: 500, border: "1px solid #eee" }}>{s.title}</span>
+                    ))}
+                  </div>
+                  <button onClick={() => setShowBrief(true)} style={{
+                    padding: "10px 28px", borderRadius: 4, background: "#333", color: "#fff",
+                    border: "none", fontWeight: 600, fontSize: 13,
+                    fontFamily: "'Raleway', sans-serif", letterSpacing: "0.04em",
+                  }}>Build Strategy Brief →</button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {showBrief && <BriefModal opps={saved} context={context} onClose={() => setShowBrief(false)} />}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<AIStrategyLab />);
+  </script>
+</body>
+</html>

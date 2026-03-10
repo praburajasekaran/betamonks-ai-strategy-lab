@@ -1,0 +1,28 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# Route /api/chat to the serverless function
+[[redirects]]
+  from = "/api/chat"
+  to = "/.netlify/functions/chat"
+  status = 200
+
+# Block access to server-side files
+[[redirects]]
+  from = "/server.js"
+  to = "/index.html"
+  status = 403
+  force = true
+
+[[redirects]]
+  from = "/.env"
+  to = "/index.html"
+  status = 403
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
