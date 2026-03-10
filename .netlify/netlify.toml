@@ -1,0 +1,71 @@
+functionsDirectory = "/Users/praburajasekaran/Documents/local-htdocs/betamonks/netlify/functions"
+functionsDirectoryOrigin = "config-v1"
+headersOrigin = "config"
+redirectsOrigin = "config"
+plugins = []
+
+[build]
+publish = "/Users/praburajasekaran/Documents/local-htdocs/betamonks"
+publishOrigin = "config"
+functions = "/Users/praburajasekaran/Documents/local-htdocs/betamonks/netlify/functions"
+
+[build.environment]
+
+[build.processing]
+
+[build.processing.css]
+
+[build.processing.html]
+
+[build.processing.images]
+
+[build.processing.js]
+
+[build.services]
+
+[functions]
+
+[functions."*"]
+
+[[headers]]
+for = "/*"
+
+[headers.values]
+X-Frame-Options = "DENY"
+X-Content-Type-Options = "nosniff"
+
+[[redirects]]
+from = "/api/chat"
+to = "/.netlify/functions/chat"
+status = 200.0
+force = false
+
+[redirects.query]
+
+[redirects.conditions]
+
+[redirects.headers]
+
+[[redirects]]
+from = "/server.js"
+to = "/index.html"
+status = 403.0
+force = true
+
+[redirects.query]
+
+[redirects.conditions]
+
+[redirects.headers]
+
+[[redirects]]
+from = "/.env"
+to = "/index.html"
+status = 403.0
+force = true
+
+[redirects.query]
+
+[redirects.conditions]
+
+[redirects.headers]
