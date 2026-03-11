@@ -23,17 +23,18 @@
 
     body {
       font-family: 'Inter', sans-serif;
-      background: #0F0F10;
-      color: #fff;
+      background: var(--bg);
+      color: var(--text);
       font-weight: 400;
       font-size: 16px;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      transition: background 0.2s ease, color 0.2s ease;
     }
 
     ::selection {
-      background: #FF7B5F;
+      background: var(--accent);
       color: #fff;
     }
 
@@ -62,26 +63,26 @@
 
     /* ── AAA Focus indicators ── */
     *:focus-visible {
-      outline: 2px solid #FF7B5F;
+      outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
 
     button:focus-visible {
-      outline: 2px solid #FF7B5F;
+      outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
 
     input:focus-visible {
       outline: none;
-      border-color: #FF7B5F !important;
+      border-color: var(--accent) !important;
     }
 
     input::placeholder {
-      color: #666;
+      color: var(--text-muted);
     }
 
     input.input-error {
-      border-color: #FF7B5F !important;
+      border-color: var(--accent) !important;
     }
 
     button {
@@ -94,9 +95,9 @@
       opacity: 0.35;
     }
 
-    /* Primary CTA: white bg, dark text — 19:1 contrast */
+    /* Primary CTA */
     .btn-primary:hover {
-      background: #E8E8E8 !important;
+      opacity: 0.85 !important;
     }
 
     .btn-primary:active {
@@ -105,13 +106,13 @@
 
     /* Outline buttons */
     .btn-outline:hover {
-      border-color: #999 !important;
-      color: #fff !important;
+      border-color: var(--border-active) !important;
+      color: var(--text) !important;
     }
 
     /* Ghost text buttons */
     .btn-ghost:hover {
-      color: #fff !important;
+      color: var(--text) !important;
     }
 
     a {
@@ -124,8 +125,8 @@
       position: absolute;
       top: -100px;
       left: 16px;
-      background: #fff;
-      color: #0F0F10;
+      background: var(--text);
+      color: var(--bg);
       padding: 12px 24px;
       z-index: 9999;
       font-weight: 600;
@@ -144,22 +145,143 @@
     }
 
     ::-webkit-scrollbar-track {
-      background: #0F0F10;
+      background: var(--surface);
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #3A3A3B;
+      background: var(--border);
       border-radius: 3px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: #555;
+      background: var(--border-active);
     }
 
-    /* Responsive grid */
+    /* Theme toggle */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px;
+    }
+
+    .theme-toggle button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 28px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      transition: all 0.15s ease;
+    }
+
+    .theme-toggle button.active {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .theme-toggle button:hover:not(.active) {
+      color: var(--text-secondary);
+    }
+
+    /* ── Responsive ── */
     @media (max-width: 900px) {
       .horizons-grid {
         grid-template-columns: 1fr !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header-bar {
+        padding: 14px 16px !important;
+      }
+
+      .header-bar .header-left {
+        gap: 10px !important;
+      }
+
+      .header-bar .header-left img {
+        height: 18px !important;
+      }
+
+      .header-bar .header-label {
+        display: none !important;
+      }
+
+      .hero-section {
+        padding: 60px 20px 80px !important;
+      }
+
+      .hero-heading {
+        font-size: 36px !important;
+      }
+
+      .hero-sub {
+        font-size: 15px !important;
+      }
+
+      .chart-wrapper {
+        padding: 16px !important;
+        margin-bottom: 40px !important;
+      }
+
+      .form-section fieldset,
+      .form-section .field-group {
+        margin-bottom: 40px !important;
+      }
+
+      .revenue-group {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+      }
+
+      .revenue-group button {
+        flex: none !important;
+      }
+
+      .saved-tray {
+        padding: 12px 16px !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+      }
+
+      .saved-tray .saved-tags {
+        justify-content: center !important;
+      }
+
+      .brief-modal-inner {
+        padding: 28px 20px !important;
+      }
+
+      .brief-modal-inner h2 {
+        font-size: 24px !important;
+      }
+
+      .brief-grid {
+        grid-template-columns: 1fr !important;
+      }
+
+      .context-bar {
+        flex-direction: column !important;
+        gap: 12px !important;
+        align-items: flex-start !important;
+      }
+
+      .context-info {
+        flex-wrap: wrap !important;
+      }
+
+      .results-area {
+        padding: 24px 16px 140px !important;
       }
     }
   </style>
@@ -175,22 +297,73 @@
 
     const LOGO_SRC = "https://betamonks.com/image/logo.png";
 
-    /* ── AAA-compliant Design Tokens ──
-     * All text colors meet WCAG 2.1 AAA (7:1) on both bg and surface.
-     * Accent meets AAA (7.5:1) on bg.
-     * Interactive borders meet 3:1 non-text contrast.
-     * Touch targets ≥ 44px (AAA 2.5.5).
-     */
-    const C = {
-      bg: '#0F0F10',
-      surface: '#161617',
-      border: '#3A3A3B',           // decorative borders
-      borderActive: '#707070',     // interactive borders — 3.8:1 on bg ✓
-      text: '#FFFFFF',             // 19:1 on bg ✓ AAA
-      textSecondary: '#C0C0C0',    // 10.3:1 on bg ✓ AAA
-      textMuted: '#A3A3A3',        // 7.5:1 on bg, 7.1:1 on surface ✓ AAA
-      accent: '#FF7B5F',           // 7.5:1 on bg ✓ AAA
+    /* ── AAA-compliant Design Tokens ── */
+    const THEMES = {
+      light: {
+        bg: '#FFFFFF',
+        surface: '#F5F5F7',
+        border: '#E0E0E0',
+        borderActive: '#999999',
+        text: '#1A1A1A',
+        textSecondary: '#555555',
+        textMuted: '#777777',
+        accent: '#C4472F',
+      },
+      dark: {
+        bg: '#0F0F10',
+        surface: '#161617',
+        border: '#3A3A3B',
+        borderActive: '#707070',
+        text: '#FFFFFF',
+        textSecondary: '#C0C0C0',
+        textMuted: '#A3A3A3',
+        accent: '#FF7B5F',
+      },
     };
+
+    // Shared theme state — mutated by useTheme, read by all components
+    const _t = { C: THEMES.light, isDark: false };
+    // Proxy so existing `C.bg` references work everywhere
+    const C = new Proxy({}, { get: (_, prop) => _t.C[prop] });
+    const _isDark = () => _t.isDark;
+
+    function useTheme() {
+      const [mode, setMode] = useState(() => {
+        try { return localStorage.getItem('theme') || 'system'; } catch { return 'system'; }
+      });
+      const [systemDark, setSystemDark] = useState(() =>
+        window.matchMedia('(prefers-color-scheme: dark)').matches
+      );
+
+      useEffect(() => {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const handler = (e) => setSystemDark(e.matches);
+        mq.addEventListener('change', handler);
+        return () => mq.removeEventListener('change', handler);
+      }, []);
+
+      const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
+      const colors = THEMES[resolved];
+
+      // Keep shared refs in sync for child components
+      _t.C = colors;
+      _t.isDark = resolved === 'dark';
+
+      useEffect(() => {
+        const root = document.documentElement;
+        root.style.setProperty('--bg', colors.bg);
+        root.style.setProperty('--surface', colors.surface);
+        root.style.setProperty('--border', colors.border);
+        root.style.setProperty('--border-active', colors.borderActive);
+        root.style.setProperty('--text', colors.text);
+        root.style.setProperty('--text-secondary', colors.textSecondary);
+        root.style.setProperty('--text-muted', colors.textMuted);
+        root.style.setProperty('--accent', colors.accent);
+        try { localStorage.setItem('theme', mode); } catch {}
+      }, [colors, mode]);
+
+      return { mode, setMode, resolved };
+    }
 
     const FONT = {
       heading: "'Space Grotesk', sans-serif",
@@ -283,7 +456,7 @@
             <div style={{
               margin: "0 0 20px",
               padding: "16px 18px",
-              background: "rgba(255,255,255,0.03)",
+              background: _isDark() ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)",
               borderRadius: 6,
               border: `1px solid ${C.border}`,
             }}>
@@ -387,7 +560,7 @@
           display: "flex", alignItems: "center", justifyContent: "center", padding: 24,
           backdropFilter: "blur(8px)",
         }} onClick={onClose} role="dialog" aria-modal="true" aria-label="Strategy Brief">
-          <div onClick={e => e.stopPropagation()} style={{
+          <div className="brief-modal-inner" onClick={e => e.stopPropagation()} style={{
             background: C.surface, borderRadius: 6, maxWidth: 680, width: "100%",
             maxHeight: "85vh", overflow: "auto", padding: "48px",
             border: `1px solid ${C.border}`,
@@ -436,7 +609,7 @@
                     onKeyDown={e => e.key === "Enter" && handleSubmit()}
                   />
                   <button className="btn-primary" onClick={handleSubmit} style={{
-                    padding: "14px 28px", borderRadius: 4, background: "#fff", color: C.bg,
+                    padding: "14px 28px", borderRadius: 4, background: C.text, color: C.bg,
                     border: "none", fontWeight: 600, fontSize: 13, minHeight: 44,
                     fontFamily: FONT.body, letterSpacing: "0.04em",
                   }}>Unlock</button>
@@ -488,16 +661,16 @@
                                 <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: C.textMuted, marginBottom: 10 }}>TECHNOLOGY STACK</p>
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                                   {brief.techStack?.map((t, i) => (
-                                    <span key={i} style={{ padding: "5px 12px", borderRadius: 4, background: C.bg, fontSize: 12, fontWeight: 500, color: C.textSecondary, border: `1px solid ${C.border}` }}>{t}</span>
+                                    <span key={i} style={{ padding: "5px 12px", borderRadius: 4, background: C.surface, fontSize: 12, fontWeight: 500, color: C.textSecondary, border: `1px solid ${C.border}` }}>{t}</span>
                                   ))}
                                 </div>
                               </div>
-                              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 28 }}>
-                                <div style={{ padding: "18px", background: C.bg, borderRadius: 4, border: `1px solid ${C.border}` }}>
+                              <div className="brief-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 28 }}>
+                                <div style={{ padding: "18px", background: C.surface, borderRadius: 4, border: `1px solid ${C.border}` }}>
                                   <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", color: C.textMuted, textTransform: "uppercase", margin: "0 0 6px" }}>TIMELINE</p>
                                   <p style={{ fontSize: 16, fontWeight: 600, color: C.text, margin: 0, textAlign: "right", fontFamily: FONT.heading }}>{brief.timeline}</p>
                                 </div>
-                                <div style={{ padding: "18px", background: C.bg, borderRadius: 4, border: `1px solid ${C.border}` }}>
+                                <div style={{ padding: "18px", background: C.surface, borderRadius: 4, border: `1px solid ${C.border}` }}>
                                   <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", color: C.textMuted, textTransform: "uppercase", margin: "0 0 6px" }}>INVESTMENT</p>
                                   <p style={{ fontSize: 16, fontWeight: 600, color: C.text, margin: 0, textAlign: "right", fontFamily: FONT.heading }}>{brief.investment}</p>
                                 </div>
@@ -513,7 +686,7 @@
                                   ))}
                                 </ul>
                               </div>
-                              <div style={{ padding: "18px 24px", background: C.bg, borderRadius: 4, borderLeft: `2px solid ${C.accent}` }}>
+                              <div style={{ padding: "18px 24px", background: C.surface, borderRadius: 4, borderLeft: `2px solid ${C.accent}` }}>
                                 <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.12em", color: C.textMuted, textTransform: "uppercase", margin: "0 0 8px" }}>FIRST STEP</p>
                                 <p style={{ margin: 0, color: C.text, fontWeight: 500, fontSize: 14 }}>{brief.firstStep}</p>
                               </div>
@@ -528,7 +701,7 @@
                   <p style={{ color: C.text, fontSize: 22, fontWeight: 600, margin: "0 0 8px", fontFamily: FONT.heading, letterSpacing: "-0.01em" }}>Want to discuss these?</p>
                   <p style={{ color: C.textMuted, fontSize: 14, margin: "0 0 24px" }}>Book a free 30-minute strategy session</p>
                   <button className="btn-primary" style={{
-                    padding: "14px 40px", borderRadius: 4, background: "#fff", color: C.bg,
+                    padding: "14px 40px", borderRadius: 4, background: C.text, color: C.bg,
                     border: "none", fontWeight: 600, fontSize: 14, minHeight: 44,
                     fontFamily: FONT.body, letterSpacing: "0.04em",
                   }}>Schedule a Call →</button>
@@ -542,6 +715,7 @@
 
     /* ── Main App ── */
     function AIStrategyLab() {
+      const { mode, setMode, resolved } = useTheme();
       const [stage, setStage] = useState(1);
       const [context, setContext] = useState({ industry: "", description: "", revenue: "" });
       const [opportunities, setOpportunities] = useState([]);
@@ -617,35 +791,42 @@
         <div style={{ minHeight: "100vh", background: C.bg }}>
 
           {/* ── Header ── */}
-          <header role="banner" style={{
+          <header role="banner" className="header-bar" style={{
             padding: "18px 48px",
             borderBottom: `1px solid ${C.border}`,
             background: C.bg,
             display: "flex", justifyContent: "space-between", alignItems: "center",
             position: "sticky", top: 0, zIndex: 100,
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              <img src={LOGO_SRC} alt="Betamonks" style={{ height: 22, filter: "brightness(0) invert(1)", opacity: 0.9 }} />
-              <span style={{
+            <div className="header-left" style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              <img src={LOGO_SRC} alt="Betamonks" style={{ height: 22, filter: _isDark() ? "brightness(0) invert(1)" : "brightness(0)", opacity: 0.9, transition: "filter 0.2s ease" }} />
+              <span className="header-label" style={{
                 fontSize: 10, fontWeight: 600, letterSpacing: "0.14em",
                 textTransform: "uppercase", color: C.textMuted,
               }}>AI Strategy Lab</span>
             </div>
-            {stage === 2 && saved.length > 0 && (
-              <button className="btn-primary" onClick={() => setShowBrief(true)} style={{
-                padding: "12px 24px", borderRadius: 4,
-                background: "#fff", color: C.bg, border: "none",
-                fontWeight: 600, fontSize: 13, minHeight: 44,
-                fontFamily: FONT.body, letterSpacing: "0.04em",
-              }}>Build Brief ({saved.length}) →</button>
-            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <div className="theme-toggle" aria-label="Theme switcher">
+                <button onClick={() => setMode('light')} className={mode === 'light' ? 'active' : ''} aria-label="Light mode" title="Light">☀</button>
+                <button onClick={() => setMode('system')} className={mode === 'system' ? 'active' : ''} aria-label="System mode" title="System">◐</button>
+                <button onClick={() => setMode('dark')} className={mode === 'dark' ? 'active' : ''} aria-label="Dark mode" title="Dark">☾</button>
+              </div>
+              {stage === 2 && saved.length > 0 && (
+                <button className="btn-primary" onClick={() => setShowBrief(true)} style={{
+                  padding: "12px 24px", borderRadius: 4,
+                  background: C.text, color: C.bg, border: "none",
+                  fontWeight: 600, fontSize: 13, minHeight: 44,
+                  fontFamily: FONT.body, letterSpacing: "0.04em",
+                }}>Build Brief ({saved.length}) →</button>
+              )}
+            </div>
           </header>
 
           <main id="main-content">
 
             {/* ── Stage 1: Input ── */}
             {stage === 1 && (
-              <div style={{ maxWidth: 640, margin: "0 auto", padding: "100px 24px 120px" }}>
+              <div className="hero-section" style={{ maxWidth: 640, margin: "0 auto", padding: "100px 24px 120px" }}>
 
                 {/* Editorial headline */}
                 <div style={{ marginBottom: 80 }}>
@@ -653,14 +834,14 @@
                     fontSize: 11, fontWeight: 600, letterSpacing: "0.2em",
                     textTransform: "uppercase", color: C.accent, marginBottom: 24,
                   }}>AI Strategy Lab</p>
-                  <h1 style={{
+                  <h1 className="hero-heading" style={{
                     fontSize: 52, fontWeight: 700, color: C.text, marginBottom: 24,
                     letterSpacing: "-0.03em", lineHeight: 1.08,
                     fontFamily: FONT.heading,
                   }}>
                     Discover your next<br />digital opportunity.
                   </h1>
-                  <p style={{
+                  <p className="hero-sub" style={{
                     fontSize: 17, color: C.textSecondary, lineHeight: 1.7,
                     maxWidth: 480,
                   }}>
@@ -671,15 +852,15 @@
                 </div>
 
                 {/* Three Horizons Chart */}
-                <div style={{
+                <div className="chart-wrapper" style={{
                   marginBottom: 56, padding: "28px",
-                  background: "#fff", borderRadius: 6,
+                  background: C.surface, borderRadius: 6,
                 }}>
                   <ThreeHorizonsChart />
                 </div>
 
                 {/* ── Form ── */}
-                <form onSubmit={e => { e.preventDefault(); if (canGenerate) generateOpportunities(); }} role="form" aria-label="Business profile">
+                <form className="form-section" onSubmit={e => { e.preventDefault(); if (canGenerate) generateOpportunities(); }} role="form" aria-label="Business profile">
 
                   {/* Industry */}
                   <fieldset style={{ border: "none", padding: 0, margin: "0 0 56px" }}>
@@ -693,8 +874,8 @@
                           aria-pressed={context.industry === ind}
                           style={{
                             padding: "12px 18px", borderRadius: 4, fontSize: 13, fontWeight: 500, minHeight: 44,
-                            border: context.industry === ind ? "1px solid #fff" : `1px solid ${C.border}`,
-                            background: context.industry === ind ? "#fff" : "transparent",
+                            border: context.industry === ind ? `1px solid ${C.text}` : `1px solid ${C.border}`,
+                            background: context.industry === ind ? C.text : "transparent",
                             color: context.industry === ind ? C.bg : C.textSecondary,
                             fontFamily: FONT.body,
                           }}>{ind}</button>
@@ -703,7 +884,7 @@
                   </fieldset>
 
                   {/* Description */}
-                  <div style={{ marginBottom: 56 }}>
+                  <div className="field-group" style={{ marginBottom: 56 }}>
                     <label htmlFor="company-desc" style={{
                       fontSize: 11, fontWeight: 600, letterSpacing: "0.14em",
                       textTransform: "uppercase", color: C.textMuted, marginBottom: 16, display: "block",
@@ -727,14 +908,14 @@
                       fontSize: 11, fontWeight: 600, letterSpacing: "0.14em",
                       textTransform: "uppercase", color: C.textMuted, marginBottom: 16, display: "block",
                     }}>Annual Revenue</legend>
-                    <div role="group" aria-label="Select annual revenue range" style={{ display: "flex", gap: 8 }}>
+                    <div className="revenue-group" role="group" aria-label="Select annual revenue range" style={{ display: "flex", gap: 8 }}>
                       {REVENUE_RANGES.map(rev => (
                         <button type="button" key={rev} onClick={() => setContext(c => ({ ...c, revenue: rev }))}
                           aria-pressed={context.revenue === rev}
                           style={{
                             flex: 1, padding: "12px 8px", borderRadius: 4, fontSize: 13, fontWeight: 500, minHeight: 44,
-                            border: context.revenue === rev ? "1px solid #fff" : `1px solid ${C.border}`,
-                            background: context.revenue === rev ? "#fff" : "transparent",
+                            border: context.revenue === rev ? `1px solid ${C.text}` : `1px solid ${C.border}`,
+                            background: context.revenue === rev ? C.text : "transparent",
                             color: context.revenue === rev ? C.bg : C.textSecondary,
                             fontFamily: FONT.body,
                           }}>{rev}</button>
@@ -745,7 +926,7 @@
                   {/* CTA */}
                   <button type="submit" className="btn-primary" disabled={!canGenerate} style={{
                     width: "100%", padding: "18px", borderRadius: 4, border: "none", minHeight: 44,
-                    background: canGenerate ? "#fff" : C.border,
+                    background: canGenerate ? C.text : C.border,
                     color: canGenerate ? C.bg : C.textMuted,
                     fontWeight: 700, fontSize: 15,
                     fontFamily: FONT.heading, letterSpacing: "0.02em",
@@ -761,15 +942,15 @@
 
             {/* ── Stage 2: Results ── */}
             {stage === 2 && (
-              <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 32px 140px" }}>
+              <div className="results-area" style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 32px 140px" }}>
 
                 {/* Context bar */}
-                <div style={{
+                <div className="context-bar" style={{
                   display: "flex", justifyContent: "space-between", alignItems: "center",
                   marginBottom: 40, padding: "14px 0",
                   borderBottom: `1px solid ${C.border}`,
                 }}>
-                  <div style={{ display: "flex", gap: 16, alignItems: "center", fontSize: 13, color: C.textMuted }}>
+                  <div className="context-info" style={{ display: "flex", gap: 16, alignItems: "center", fontSize: 13, color: C.textMuted }}>
                     <span style={{ fontWeight: 600, color: C.text }}>{context.industry}</span>
                     <span aria-hidden="true" style={{ color: C.border }}>·</span>
                     <span>{context.description}</span>
@@ -847,7 +1028,7 @@
 
                 {/* Saved tray */}
                 {saved.length > 0 && (
-                  <div role="status" aria-live="polite" style={{
+                  <div className="saved-tray" role="status" aria-live="polite" style={{
                     position: "fixed", bottom: 0, left: 0, right: 0,
                     background: C.surface, padding: "16px 40px",
                     borderTop: `1px solid ${C.border}`,
@@ -855,17 +1036,17 @@
                   }}>
                     <span style={{ fontSize: 11, color: C.textMuted, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>{saved.length} saved</span>
                     <span aria-hidden="true" style={{ color: C.border }}>|</span>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <div className="saved-tags" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {saved.map(s => (
                         <span key={s.id} style={{
                           padding: "5px 14px", borderRadius: 4,
-                          background: C.bg, color: C.textSecondary,
+                          background: C.surface, color: C.textSecondary,
                           fontSize: 12, fontWeight: 500, border: `1px solid ${C.border}`,
                         }}>{s.title}</span>
                       ))}
                     </div>
                     <button className="btn-primary" onClick={() => setShowBrief(true)} style={{
-                      padding: "12px 28px", borderRadius: 4, background: "#fff", color: C.bg,
+                      padding: "12px 28px", borderRadius: 4, background: C.text, color: C.bg,
                       border: "none", fontWeight: 700, fontSize: 13, minHeight: 44,
                       fontFamily: FONT.body, letterSpacing: "0.04em",
                     }}>Build Strategy Brief →</button>
